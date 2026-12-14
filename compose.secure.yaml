@@ -1,0 +1,25 @@
+name: smtf-secure
+
+services:
+  mosquitto-secure:
+    image: eclipse-mosquitto:2.0.22
+    container_name: smtf-mosquitto-secure
+    restart: unless-stopped
+    ports:
+      - "${SMTF_MQTTS_PORT:-8883}:8883"
+    volumes:
+      - ./infrastructure/mosquitto/secure/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./.runtime/secure/certs:/mosquitto/certs:ro
+      - ./.runtime/secure/mosquitto:/mosquitto/secure:ro
+      - mosquitto_secure_data:/mosquitto/data
+      - mosquitto_secure_log:/mosquitto/log
+    healthcheck:
+      test: ["CMD-SHELL", "test -r /mosquitto/certs/ca.crt && test -r /mosquitto/secure/passwords"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  mosquitto_secure_data:
+  mosquitto_secure_log:

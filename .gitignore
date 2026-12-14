@@ -1,0 +1,29 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+build/
+coverage/
+.svelte-kit/
+.vite/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.secure.example
+*.pem
+*.key
+*.crt
+.runtime/
+certificati/locali/

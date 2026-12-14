@@ -1,0 +1,116 @@
+name: smtf-demo
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    container_name: smtf-demo-postgres
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - postgres
+    environment:
+      POSTGRES_DB: smtf_dev
+      POSTGRES_USER: smtf_dev
+      POSTGRES_PASSWORD: smtf_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_demo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U smtf_dev -d smtf_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.22
+    container_name: smtf-demo-mosquitto
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - mosquitto
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infrastructure/mosquitto/development/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_demo_data:/mosquitto/data
+      - mosquitto_demo_log:/mosquitto/log
+
+  api:
+    image: smtf-demo-api:0.1.0
+    build:
+      context: .
+      dockerfile: infrastructure/docker/app.Dockerfile
+    container_name: smtf-demo-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      SMTF_POSTGRES_HOST: postgres
+      SMTF_POSTGRES_PORT: 5432
+      SMTF_POSTGRES_DB: smtf_dev
+      SMTF_POSTGRES_USER: smtf_dev
+      SMTF_POSTGRES_PASSWORD: smtf_dev_password
+      SMTF_API_HOST: 0.0.0.0
+      SMTF_API_PORT: 3000
+      SMTF_MQTT_URL: mqtt://mosquitto:1883
+      SMTF_API_MQTT_CLIENT_ID: smtf-api-docker-demo-command
+      SMTF_API_TELEMETRY_MQTT_CLIENT_ID: smtf-api-docker-demo-telemetry
+    ports:
+      - "3000:3000"
+    command: ["sh", "-c", "npm run db:migrate && npm run db:seed && npm --workspace @smtf/api run start"]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  dashboard:
+    image: smtf-demo-dashboard:0.1.0
+    build:
+      context: .
+      dockerfile: infrastructure/docker/app.Dockerfile
+    container_name: smtf-demo-dashboard
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PUBLIC_API_BASE_URL: http://127.0.0.1:3000
+    ports:
+      - "5173:5173"
+    command: ["npm", "--workspace", "@smtf/dashboard", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+
+  simulator:
+    image: smtf-demo-simulator:0.1.0
+    build:
+      context: .
+      dockerfile: infrastructure/docker/app.Dockerfile
+    container_name: smtf-demo-simulator
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      mosquitto:
+        condition: service_started
+    environment:
+      SMTF_API_BASE_URL: http://api:3000
+      SMTF_MQTT_URL: mqtt://mosquitto:1883
+      SMTF_SIMULATOR_INTERVAL_MS: 500
+      SMTF_SIMULATOR_DEMO_SEED: professore-docker-demo
+      SMTF_SIMULATOR_MQTT_CLIENT_ID: smtf-simulator-docker-demo
+    command: ["npm", "--workspace", "@smtf/simulator", "run", "start"]
+
+volumes:
+  postgres_demo_data:
+  mosquitto_demo_data:
+  mosquitto_demo_log:

@@ -1,0 +1,64 @@
+{
+  "name": "fleet-monitoring-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fleet telematics monitoring system with a Fastify API, Svelte dashboard, MQTT simulator, PostgreSQL, and Docker",
+  "license": "MIT",
+  "keywords": [
+    "fleet",
+    "telemetry",
+    "mqtt",
+    "fastify",
+    "svelte",
+    "postgresql",
+    "typescript"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=26 <27",
+    "npm": ">=11"
+  },
+  "workspaces": [
+    "applications/api",
+    "applications/simulator",
+    "applications/dashboard",
+    "packages/shared"
+  ],
+  "scripts": {
+    "workspaces:check": "npm query .workspace",
+    "setup:dev": "node scripts/setup-dev.mjs",
+    "dev": "node scripts/dev.mjs",
+    "demo": "node scripts/demo.mjs",
+    "verify": "node scripts/verify.mjs",
+    "smoke:test": "node scripts/smoke-test.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.ts applications/api/src/analytics/analytics.integration.test.ts applications/api/src/telemetry/telemetry.integration.test.ts applications/api/src/vehicles/vehicles.integration.test.ts",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "build": "npm run build --workspaces --if-present",
+    "test": "vitest run --passWithNoTests",
+    "db:migrate": "npm --workspace @smtf/api run db:migrate",
+    "db:seed": "npm --workspace @smtf/api run db:seed",
+    "certs:generate": "node scripts/certs-generate.mjs",
+    "setup:secure": "node scripts/setup-secure.mjs",
+    "dev:secure": "node scripts/dev-secure.mjs",
+    "demo:secure": "node scripts/demo-secure.mjs",
+    "simulator:start": "npm --workspace @smtf/simulator run start",
+    "services:start": "docker compose up -d",
+    "services:stop": "docker compose down",
+    "services:logs": "docker compose logs",
+    "services:status": "docker compose ps",
+    "services:secure:start": "docker compose -f compose.secure.yaml up -d",
+    "services:secure:stop": "docker compose -f compose.secure.yaml down",
+    "services:secure:logs": "docker compose -f compose.secure.yaml logs",
+    "services:secure:status": "docker compose -f compose.secure.yaml ps"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/pg": "8.20.0",
+    "eslint": "10.4.1",
+    "tsx": "4.22.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.60.1",
+    "vitest": "4.1.8"
+  }
+}

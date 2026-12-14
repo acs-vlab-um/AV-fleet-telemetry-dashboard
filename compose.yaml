@@ -1,0 +1,51 @@
+name: smtf-development
+
+services:
+  postgres:
+    image: postgres:16.10-alpine
+    container_name: smtf-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${SMTF_POSTGRES_DB:-smtf_dev}
+      POSTGRES_USER: ${SMTF_POSTGRES_USER:-smtf_dev}
+      POSTGRES_PASSWORD: ${SMTF_POSTGRES_PASSWORD:-smtf_dev_password}
+    ports:
+      - "${SMTF_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  mosquitto:
+    image: eclipse-mosquitto:2.0.22
+    container_name: smtf-mosquitto-dev
+    restart: unless-stopped
+    ports:
+      - "${SMTF_MQTT_PORT:-1883}:1883"
+    volumes:
+      - ./infrastructure/mosquitto/development/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_log:/mosquitto/log
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mosquitto_sub -h 127.0.0.1 -p 1883 -t smtf/healthcheck -C 1 -W 3 >/tmp/mqtt-healthcheck.log 2>&1 & subscriber=$$!; sleep 0.2; mosquitto_pub -h 127.0.0.1 -p 1883 -t smtf/healthcheck -m ok >/tmp/mqtt-healthcheck-pub.log 2>&1; wait $$subscriber"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  postgres_data:
+  mosquitto_data:
+  mosquitto_log:
